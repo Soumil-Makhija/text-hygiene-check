@@ -1,0 +1,3 @@
+Synthetic trailing spaces  
+Different ending
+Missing final newline

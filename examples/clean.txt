@@ -1,0 +1,2 @@
+This synthetic example uses UTF-8 and LF endings.
+Every line has a final newline.
