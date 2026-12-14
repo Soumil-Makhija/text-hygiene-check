@@ -40,7 +40,7 @@ def _discover(inputs: list[str]) -> tuple[list[Path], list[dict], int]:
         path = Path(value)
         if path.is_dir() and not path.is_symlink():
             for directory, dirs, names in os.walk(path, followlinks=False, onerror=walk_error):
-                dirs[:] = sorted(name for name in dirs if name not in EXCLUDED_DIRS
+                dirs[:] = sorted(name for name in dirs if name not in EXCLUDED_DIRS and not name.endswith('.egg-info')
                                  and not (Path(directory) / name).is_symlink())
                 for name in sorted(names):
                     candidate = Path(directory) / name

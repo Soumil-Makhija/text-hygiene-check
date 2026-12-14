@@ -42,6 +42,62 @@ Text diagnostics identify the filename, line and issue code. `--format json` ret
 
 Operational errors take precedence over findings. Files are processed in a stable order. Contents are read in 64 KiB chunks, and arbitrarily long lines do not require a line-sized buffer. The limit covers retained diagnostics and chunk contents; discovered paths, total bytes and scan duration are not capped. Scans are not atomic snapshots; a detected size or modification-time change is an operational error.
 
+For a clean file, JSON has this shape (byte count varies with input):
+
+```json
+{
+  "schema_version": 1,
+  "status": "ok",
+  "files_checked": 1,
+  "bytes_checked": 82,
+  "issue_count": 0,
+  "issues": [],
+  "truncated": false,
+  "files_skipped": 0
+}
+```
+
+Each diagnostic has `path`, `line`, `code`, and `message`. Codes are `trailing_whitespace`, `mixed_endings`, `missing_final_newline`, `utf8_bom`, `invalid_utf8`, `nul_byte`, `input_error`, `discovery_error`, and `no_sources`. Skipped-file counts cover unrecognized extensions and file symlinks found during directory walks; excluded directory trees are not enumerated or counted.
+
+## Examples and automation
+
+```sh
+text-hygiene-check examples/clean.txt
+text-hygiene-check --format json examples/findings.txt
+```
+
+The first command exits `0`. The second exits `1` with trailing whitespace at line 1, mixed endings at line 2, and a missing final newline at line 3. The finding fixture deliberately contains mixed endings and trailing spaces; Git attributes preserve these bytes.
+
+Use the exit status directly in a CI step:
+
+```sh
+python -m pip install .
+text-hygiene-check src/ tests/ README.md
+```
+
+The Python API accepts explicit file paths:
+
+```python
+from pathlib import Path
+from text_hygiene_check import check_paths
+
+report = check_paths([Path("README.md")], max_issues=20)
+print(report["status"], report["issue_count"])
+```
+
+The API does not discover directories and does not add `files_skipped`. Both interfaces provide the same versioned diagnostic schema.
+
+After installing, run the unit tests and installed entry-point checks:
+
+```sh
+python -m unittest discover -s tests -v
+python scripts/smoke_install.py
+```
+
+The smoke script runs console and isolated module commands outside the checkout, checks exit codes `0`/`1`/`2`, validates JSON, and confirms input bytes and modification times remain unchanged. CI runs these checks on Linux and Windows with Python 3.11 and 3.14.
+
+Directory discovery includes `.txt`, `.md`, `.markdown`, `.py`, `.json`, `.jsonl`, `.yaml`, `.yml`, `.toml`, `.ini`, `.cfg`, `.csv`, `.tsv`, `.js`, `.jsx`, `.ts`, `.tsx`, `.css`, `.html`, `.xml`, `.svg`, `.sh`, `.c`, `.h`, `.cpp`, `.hpp`, `.rs`, `.go`, `.java`, `.sql`, plus `Dockerfile`, `Makefile`, `LICENSE`, `.gitignore`, and `.editorconfig`. It skips `.git`, `.venv`, `venv`, `node_modules`, `__pycache__`, `build`, `dist`, and directories ending in `.egg-info`.
+
 ## Scope
 
 This is an inspection tool: it does not rewrite files, enforce an indentation style, parse source languages, or load `.gitignore`/`.editorconfig` rules. Markdown hard-break spaces are reported as trailing whitespace too. Directory discovery uses the extension/name allowlist in `cli.py`; explicitly pass other text files when needed.

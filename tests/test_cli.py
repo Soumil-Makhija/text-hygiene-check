@@ -32,6 +32,7 @@ class CliTests(unittest.TestCase):
         self.write('src/file.py')
         self.write('node_modules/ignored.js', b'bad  ')
         self.write('.git/ignored.txt', b'bad  ')
+        self.write('src/package.egg-info/SOURCES.txt', b'generated metadata without a newline')
         self.write('photo.png', b'\x00\xff')
         status, report = self.run_json(self.root)
         self.assertEqual(status, 0)

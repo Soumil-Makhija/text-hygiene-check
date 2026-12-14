@@ -23,6 +23,7 @@ jobs:
       - run: python -m pip install .
       - run: python -m pip check
       - run: python -m unittest discover -s tests -v
+      - run: python scripts/smoke_install.py
       - run: text-hygiene-check examples/clean.txt
       - name: Check deliberate findings
         run: python -c "import subprocess, sys; r = subprocess.run([sys.executable, '-m', 'text_hygiene_check', '--format', 'json', 'examples/findings.txt']); assert r.returncode == 1, r.returncode"
